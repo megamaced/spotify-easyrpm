@@ -588,6 +588,7 @@ Requires: xdg-utils
 Requires: libayatana-appindicator3-1
 Recommends: libavcodec.so
 Recommends: libavformat.so
+Requires: ffmpeg
 Suggests: libnotify4
 AutoReq:  no
 

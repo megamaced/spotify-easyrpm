@@ -22,7 +22,7 @@ V_SNAP_EXTRACT_DIR="${V_SOURCES_DIR}/spotify-snap"
 
 # Packages we need installed, and tools we need on PATH
 V_DEP_PKGS=(rpm-build squashfs jq rpmdevtools hicolor-icon-theme)
-V_DEP_CMDS=(curl openssl)
+V_DEP_CMDS=(openssl)
 
 SYSTEMD_UNIT_DIR="${HOME}/.local/share/systemd/user"
 SYSTEMD_UNIT="${SYSTEMD_UNIT_DIR}/${V_PRG_NAME}.service"
@@ -224,16 +224,30 @@ if [[ "${PREF_PROMPT_CHANNEL}" == "YES" ]] && [[ "${V_RUN_MODE}" == "prompt" ]];
  fi
 }
 
+f_http_get() {
+local url="$1"
+local output="${2:-}"
+local header="${3:-}"
+
+if command -v curl > /dev/null 2>&1; then
+ local options=(-fL --retry 3)
+ [[ -t 1 ]] && options+=(--progress-bar) || options+=(-sS)
+ [[ -n "${header}" ]] && options+=(-H "${header}")
+ [[ -n "${output}" ]] && options+=(-o "${output}")
+ curl "${options[@]}" "${url}" && return 0
+fi
+
+command -v wget > /dev/null 2>&1 || return 127
+local options=(--tries=4 --quiet --output-document="${output:--}")
+[[ -n "${header}" ]] && options+=(--header="${header}")
+[[ -t 1 && -n "${output}" ]] && options+=(--show-progress)
+wget "${options[@]}" "${url}"
+}
+
+
 f_download() {
 echo "Downloading the latest Spotify snap"
-# Show a progress bar when someone is watching, stay silent for the timer
-V_CURL_OPTS=(-fL --retry 3)
-if [[ -t 1 ]]; then
- V_CURL_OPTS+=(--progress-bar)
-else
- V_CURL_OPTS+=(-sS)
-fi
-if ! curl "${V_CURL_OPTS[@]}" -o "${V_SOURCES_DIR}"/"${V_HTTP_SNAP}" "${V_HTTP_REPO}"; then
+if ! f_http_get "${V_HTTP_REPO}" "${V_SOURCES_DIR}/${V_HTTP_SNAP}"; then
 f_error "Failed to download Spotify. Aborting"
 fi
 f_verify_snap
@@ -391,6 +405,9 @@ for cmd in "${V_DEP_CMDS[@]}"; do
     V_MISSING_DEPS+=("${cmd}")
   fi
 done
+if ! command -v curl > /dev/null 2>&1 && ! command -v wget > /dev/null 2>&1; then
+  V_MISSING_DEPS+=(curl)
+fi
 }
 
 f_install_build_deps() {
@@ -443,7 +460,7 @@ EOF
 
 f_ver_compare() {
 echo "Asking snapcraft.io for the latest ${PREF_CHANNEL} Spotify release"
-if ! V_SNAP_INFO="$(curl -sfL -H 'Snap-Device-Series: 16' https://api.snapcraft.io/v2/snaps/info/spotify)"; then
+if ! V_SNAP_INFO="$(f_http_get https://api.snapcraft.io/v2/snaps/info/spotify "" 'Snap-Device-Series: 16')"; then
   f_error "Failed to query snapcraft.io for the latest Spotify release. Aborting"
 fi
 

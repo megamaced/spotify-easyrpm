@@ -37,7 +37,7 @@ cat <<EOF
 ┌─┐┌─┐┌─┐┌┬┐┬┌─┐┬ ┬   ┌─┐┌─┐┌─┐┬ ┬┬─┐┌─┐┌┬┐
 └─┐├─┘│ │ │ │├┤ └┬┘───├┤ ├─┤└─┐└┬┘├┬┘├─┘│││
 └─┘┴  └─┘ ┴ ┴└   ┴    └─┘┴ ┴└─┘ ┴ ┴└─┴  ┴ ┴
-Version: 4.0.2
+Version: 4.0.3
 EOF
 sleep 2
 cat <<EOF
@@ -602,8 +602,8 @@ Requires: libXss1
 Requires: libXtst6
 Requires: xdg-utils
 Requires: libayatana-appindicator3-1
-Recommends: libavcodec.so
-Recommends: libavformat.so
+Recommends: libavcodec61
+Recommends: libavformat61
 Suggests: libnotify4
 AutoReq:  no
 

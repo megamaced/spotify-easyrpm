@@ -234,13 +234,14 @@ if command -v curl > /dev/null 2>&1; then
  [[ -t 1 ]] && options+=(--progress-bar) || options+=(-sS)
  [[ -n "${header}" ]] && options+=(-H "${header}")
  [[ -n "${output}" ]] && options+=(-o "${output}")
- curl "${options[@]}" "${url}"
-else
- local options=(--tries=4 --quiet --output-document="${output:--}")
- [[ -n "${header}" ]] && options+=(--header="${header}")
- [[ -t 1 && -n "${output}" ]] && options+=(--show-progress)
- wget "${options[@]}" "${url}"
+ curl "${options[@]}" "${url}" && return 0
 fi
+
+command -v wget > /dev/null 2>&1 || return 127
+local options=(--tries=4 --quiet --output-document="${output:--}")
+[[ -n "${header}" ]] && options+=(--header="${header}")
+[[ -t 1 && -n "${output}" ]] && options+=(--show-progress)
+wget "${options[@]}" "${url}"
 }
 
 
